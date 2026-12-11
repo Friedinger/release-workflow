@@ -1,1 +1,4 @@
 * text=auto eol=lf
+test/** linguist-vendored
+*.yml linguist-detectable
+*.yaml linguist-detectable
