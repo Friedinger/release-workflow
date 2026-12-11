@@ -19,7 +19,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           release_ids="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-            --jq '.[] | select(.draft and (.tag_name | test("^v0\\.0\\.0-test\\.(release|node)\\." + env.PR_NUMBER + "$"))) | .id')"
+            --jq '.[] | select(.draft and (.tag_name | test("^v999999\\.0\\.0-test\\.(release|node)\\." + env.PR_NUMBER + "$"))) | .id')"
           for release_id in $release_ids; do
             gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$release_id"
           done
