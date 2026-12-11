@@ -1,0 +1,132 @@
+name: Test
+
+on:
+  workflow_call:
+
+jobs:
+  prepare-release:
+    name: Prepare release (${{ matrix.version }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { version: "1.2.3", expected: "1.2.3", prerelease: "false" }
+          - { version: "v1.2.3", expected: "1.2.3", prerelease: "false" }
+          - {
+              version: "V1.0.0-alpha",
+              expected: "1.0.0-alpha",
+              prerelease: "true",
+            }
+          - {
+              version: "1.0.0-beta.2+7",
+              expected: "1.0.0-beta.2+7",
+              prerelease: "true",
+            }
+          - {
+              version: "1.0.0+build-1",
+              expected: "1.0.0+build-1",
+              prerelease: "false",
+            }
+          - { version: "1.2" }
+          - { version: "vv1.2.3" }
+          - { version: "1.2.3; id" }
+
+    steps:
+      - name: Prepare release
+        id: release
+        continue-on-error: true
+        uses: $/actions/prepare-release
+        with:
+          version: ${{ matrix.version }}
+          allow-any-branch: "true"
+
+      - name: Compare result
+        env:
+          OUTCOME: ${{ steps.release.outcome }}
+          ACTUAL: ${{ steps.release.outputs.version }} ${{ steps.release.outputs.prerelease }}
+          EXPECTED: ${{ matrix.expected }} ${{ matrix.prerelease }}
+          EXPECTED_OUTCOME: ${{ matrix.expected && 'success' || 'failure' }}
+        run: |
+          [ "$OUTCOME" = "$EXPECTED_OUTCOME" ]
+          [ "$OUTCOME" = "failure" ] || [ "$ACTUAL" = "$EXPECTED" ]
+
+  branch-protection:
+    name: Reject other branches
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Prepare release
+        id: release
+        continue-on-error: true
+        uses: $/actions/prepare-release
+        with:
+          version: "1.2.3"
+
+      - name: Require rejection
+        env:
+          OUTCOME: ${{ steps.release.outcome }}
+        run: '[ "$OUTCOME" = "failure" ]'
+
+  release:
+    name: Release
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    uses: $/.github/workflows/action-release.yml
+    permissions:
+      contents: write
+    with:
+      version: v0.0.0-test.release.${{ github.event.pull_request.number || github.ref_name }}
+      allow-any-branch: true
+
+  release-node-action:
+    name: Release Node action
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    uses: $/.github/workflows/action-release-node-action.yml
+    permissions:
+      contents: write
+    with:
+      version: v0.0.0-test.node.${{ github.event.pull_request.number || github.ref_name }}
+      working-directory: test/node-action
+      skip-commit: true
+      allow-any-branch: true
+
+  draft-releases:
+    name: Verify draft releases
+    needs: [release, release-node-action]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Require draft prereleases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUFFIX: ${{ github.event.pull_request.number || github.ref_name }}
+        run: |
+          for kind in release node; do
+            release="$(gh release view "v0.0.0-test.$kind.$SUFFIX" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease)"
+            jq --exit-status '.isDraft and .isPrerelease' <<< "$release"
+          done
+
+  major-release-tag:
+    name: Major release tag
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    uses: $/.github/workflows/action-major-release-tag.yml
+    permissions:
+      contents: write
+    with:
+      tag: v9.8.7
+      dry-run: true
+
+  major-release-tag-result:
+    name: Verify major release tag
+    needs: major-release-tag
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Require major version
+        env:
+          MAJOR_TAG: ${{ needs.major-release-tag.outputs.major-tag }}
+        run: '[ "$MAJOR_TAG" = "v9" ]'

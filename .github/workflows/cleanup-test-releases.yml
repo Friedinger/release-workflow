@@ -1,0 +1,25 @@
+name: Cleanup Test Releases
+
+on:
+  pull_request:
+    types: [closed]
+
+jobs:
+  cleanup:
+    name: Delete test releases
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Delete draft releases of this pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          release_ids="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
+            --jq '.[] | select(.draft and (.tag_name | test("^v0\\.0\\.0-test\\.(release|node)\\." + env.PR_NUMBER + "$"))) | .id')"
+          for release_id in $release_ids; do
+            gh api -X DELETE "repos/$GITHUB_REPOSITORY/releases/$release_id"
+          done
