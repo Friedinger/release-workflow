@@ -25,6 +25,11 @@ on:
         required: false
         type: boolean
         default: false
+      release-title:
+        description: "The title of the release, '{version}' is replaced with the version without 'v' prefix."
+        required: false
+        type: string
+        default: "🔖 v{version}"
     secrets:
       BOT_APP_PRIVATE_KEY:
         description: "Private key of the GitHub App used to commit the release build."
@@ -107,3 +112,4 @@ jobs:
     with:
       version: ${{ inputs.version }}
       allow-any-branch: ${{ inputs.allow-any-branch }}
+      release-title: ${{ inputs.release-title }}

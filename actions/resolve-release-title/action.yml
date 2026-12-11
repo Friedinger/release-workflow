@@ -1,0 +1,31 @@
+name: Resolve release title
+description: Replaces the version placeholder in a release title, removes line breaks and falls back to the default title if it is empty.
+
+inputs:
+  title:
+    description: "The release title template, '{version}' is replaced with the version."
+    required: false
+    default: ""
+  version:
+    description: "The version without 'v' prefix."
+    required: true
+
+outputs:
+  title:
+    description: "The release title with the version filled in."
+    value: ${{ steps.resolve.outputs.title }}
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve title
+      id: resolve
+      shell: bash
+      env:
+        TITLE_TEMPLATE: ${{ inputs.title }}
+        VERSION: ${{ inputs.version }}
+        DEFAULT_TITLE: 🔖 v{version}
+      run: |
+        single_line_template="${TITLE_TEMPLATE//[$'\n\r']/}"
+        template="${single_line_template:-$DEFAULT_TITLE}"
+        echo "title=${template//\{version\}/$VERSION}" >> "$GITHUB_OUTPUT"
