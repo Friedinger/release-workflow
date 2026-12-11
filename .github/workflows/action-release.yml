@@ -17,10 +17,15 @@ on:
         required: false
         type: string
         default: "🔖 v{version}"
+      draft:
+        description: "Create the release as draft, so it has to be published manually."
+        required: false
+        type: boolean
+        default: true
 
 jobs:
   release:
-    name: Create draft release
+    name: Create release
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -47,7 +52,7 @@ jobs:
         with:
           tag_name: "v${{ steps.release.outputs.version }}"
           name: ${{ steps.title.outputs.value }}
-          draft: true
+          draft: ${{ inputs.draft }}
           prerelease: ${{ steps.release.outputs.prerelease }}
 
       - name: Link the release in the summary

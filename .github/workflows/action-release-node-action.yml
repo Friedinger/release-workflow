@@ -35,6 +35,11 @@ on:
         required: false
         type: string
         default: "🔖 Release v{version}"
+      draft:
+        description: "Create the release as draft, so it has to be published manually."
+        required: false
+        type: boolean
+        default: true
     secrets:
       BOT_APP_PRIVATE_KEY:
         description: "Private key of the GitHub App used to commit the release build."
@@ -126,3 +131,4 @@ jobs:
       version: ${{ inputs.version }}
       allow-any-branch: ${{ inputs.allow-any-branch }}
       release-title: ${{ inputs.release-title }}
+      draft: ${{ inputs.draft }}
