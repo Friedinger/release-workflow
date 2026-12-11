@@ -75,17 +75,19 @@ jobs:
     if: ${{ !github.event.pull_request.head.repo.fork }}
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: read
     env:
-      EXISTING_VERSION: 999999.0.0-test.existing
+      EXISTING_VERSION: 1.0.0
 
     steps:
-      - name: Ensure the tag exists
+      - name: Require the existing tag
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$EXISTING_VERSION" ||
-            gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/tags/v$EXISTING_VERSION" -f sha="$GITHUB_SHA"
+          gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$EXISTING_VERSION" > /dev/null || {
+            echo "::error::The tag v$EXISTING_VERSION is the fixture of this test and must exist"
+            exit 1
+          }
 
       - name: Prepare release
         id: release
