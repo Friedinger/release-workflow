@@ -12,6 +12,11 @@ on:
         required: false
         type: boolean
         default: false
+      release-title:
+        description: "The title of the release, '{version}' is replaced with the version without 'v' prefix."
+        required: false
+        type: string
+        default: "🔖 v{version}"
 
 jobs:
   release:
@@ -28,10 +33,17 @@ jobs:
           version: ${{ inputs.version }}
           allow-any-branch: ${{ inputs.allow-any-branch }}
 
+      - name: Resolve release title
+        id: title
+        uses: $/actions/resolve-release-title
+        with:
+          title: ${{ inputs.release-title }}
+          version: ${{ steps.release.outputs.version }}
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: "v${{ steps.release.outputs.version }}"
-          name: "🔖 v${{ steps.release.outputs.version }}"
+          name: ${{ steps.title.outputs.title }}
           draft: true
           prerelease: ${{ steps.release.outputs.prerelease }}
