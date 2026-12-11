@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "The version to release, with or without 'v' prefix."
+        required: true
+        type: string
+      allow-any-branch:
+        description: "Allow releases from other branches than the default branch, meant for tests."
+        required: false
+        type: boolean
+        default: false
+
+jobs:
+  release:
+    name: Create draft release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Prepare release
+        id: release
+        uses: $/actions/prepare-release
+        with:
+          version: ${{ inputs.version }}
+          allow-any-branch: ${{ inputs.allow-any-branch }}
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        with:
+          tag_name: "v${{ steps.release.outputs.version }}"
+          name: "🔖 v${{ steps.release.outputs.version }}"
+          draft: true
+          prerelease: ${{ steps.release.outputs.prerelease }}

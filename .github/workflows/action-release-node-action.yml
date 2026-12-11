@@ -1,0 +1,110 @@
+name: Release Node action
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "The version to release, with or without 'v' prefix."
+        required: true
+        type: string
+      bot-app-id:
+        description: "GitHub App ID used to commit the release build."
+        required: false
+        type: string
+      working-directory:
+        description: "Directory of the action, relative to the repository root."
+        required: false
+        type: string
+        default: "."
+      skip-commit:
+        description: "Build without committing the result, meant for tests."
+        required: false
+        type: boolean
+        default: false
+      allow-any-branch:
+        description: "Allow releases from other branches than the default branch, meant for tests."
+        required: false
+        type: boolean
+        default: false
+    secrets:
+      BOT_APP_PRIVATE_KEY:
+        description: "Private key of the GitHub App used to commit the release build."
+        required: false
+
+jobs:
+  build:
+    name: Build and commit
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      HAS_BOT_APP: ${{ inputs.bot-app-id != '' && secrets.BOT_APP_PRIVATE_KEY != '' }}
+
+    defaults:
+      run:
+        working-directory: ${{ inputs.working-directory }}
+
+    steps:
+      - name: Prepare release
+        id: release
+        uses: $/actions/prepare-release
+        with:
+          version: ${{ inputs.version }}
+          allow-any-branch: ${{ inputs.allow-any-branch }}
+
+      - name: Create GitHub App token
+        if: env.HAS_BOT_APP == 'true'
+        id: app-token
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ inputs.bot-app-id }}
+          private-key: ${{ secrets.BOT_APP_PRIVATE_KEY }}
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: mise.toml
+          cache: "npm"
+          cache-dependency-path: ${{ inputs.working-directory }}/package-lock.json
+
+      - name: Update package.json version
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Lint code
+        run: npm run lint
+
+      - name: Run tests
+        run: npm test
+
+      - name: Build action
+        run: npm run build
+
+      - name: Commit changes
+        if: ${{ !inputs.skip-commit }}
+        uses: suzuki-shunsuke/commit-action@5eaa5ecce3ffe93d09a85b946dc5136e3713b1b7 # v1.1.0
+        with:
+          commit_message: "🔖 Release v${{ steps.release.outputs.version }} [skip ci]"
+          files: |
+            ${{ inputs.working-directory }}/dist/
+            ${{ inputs.working-directory }}/package.json
+            ${{ inputs.working-directory }}/package-lock.json
+          github_token: ${{ steps.app-token.outputs.token || github.token }}
+          fail_on_self_push: false
+
+  release:
+    name: Release
+    needs: build
+    uses: $/.github/workflows/action-release.yml
+    permissions:
+      contents: write
+    with:
+      version: ${{ inputs.version }}
+      allow-any-branch: ${{ inputs.allow-any-branch }}

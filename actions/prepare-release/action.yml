@@ -1,0 +1,62 @@
+name: Prepare release
+description: Validates that a version can be released from the current ref and normalizes it.
+
+inputs:
+  version:
+    description: "The version to release, with or without 'v' prefix (e.g. 1.2.3 or v1.2.3)."
+    required: true
+  allow-any-branch:
+    description: "Whether to allow releases from other branches than the default branch, meant for tests."
+    required: false
+    default: "false"
+
+outputs:
+  version:
+    description: "The version without 'v' prefix."
+    value: ${{ steps.normalize.outputs.version }}
+  prerelease:
+    description: "Whether the version is a semver prerelease."
+    value: ${{ steps.normalize.outputs.prerelease }}
+
+runs:
+  using: composite
+  steps:
+    - name: Require the default branch
+      if: inputs.allow-any-branch != 'true'
+      shell: bash
+      env:
+        DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      run: |
+        if [ "$GITHUB_REF" != "refs/heads/$DEFAULT_BRANCH" ]; then
+          echo "::error::Releases are only allowed from $DEFAULT_BRANCH, not from $GITHUB_REF"
+          exit 1
+        fi
+
+    - name: Normalize version
+      id: normalize
+      shell: bash
+      env:
+        INPUT_VERSION: ${{ inputs.version }}
+      run: |
+        version="${INPUT_VERSION#[vV]}"
+        semver='^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$'
+        if [[ ! "$version" =~ $semver ]]; then
+          echo "::error::Version is not a valid semver: '$INPUT_VERSION'"
+          exit 1
+        fi
+        without_build_metadata="${version%%+*}"
+        [[ "$without_build_metadata" == *-* ]] && prerelease=true || prerelease=false
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+
+    - name: Require an unused tag
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: v${{ steps.normalize.outputs.version }}
+      run: |
+        matching_refs="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[].ref')"
+        if grep -qxF "refs/tags/$TAG" <<< "$matching_refs"; then
+          echo "::error::The tag $TAG already exists"
+          exit 1
+        fi

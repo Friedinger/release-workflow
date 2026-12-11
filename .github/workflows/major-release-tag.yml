@@ -1,0 +1,11 @@
+name: Update Major Release Tag
+
+on:
+  release:
+    types: [published]
+
+jobs:
+  run:
+    uses: $/.github/workflows/action-major-release-tag.yml
+    permissions:
+      contents: write

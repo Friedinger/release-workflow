@@ -1,0 +1,49 @@
+name: Update major release tag
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: "Release tag to point the major tag to. Defaults to the tag of the release event."
+        required: false
+        type: string
+      dry-run:
+        description: "Create the major tag without pushing it, meant for tests."
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      major-tag:
+        description: "The updated major tag."
+        value: ${{ jobs.update-major.outputs.major-tag }}
+
+jobs:
+  update-major:
+    name: Update major release tag
+    runs-on: ubuntu-latest
+    if: ${{ !github.event.release.prerelease && !github.event.release.draft }}
+    permissions:
+      contents: write
+    outputs:
+      major-tag: ${{ steps.tag.outputs.major-tag }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Move major tag to new release
+        id: tag
+        env:
+          VERSION: ${{ inputs.tag || github.event.release.tag_name }}
+        run: |
+          major_version="${VERSION%%.*}"
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag -fa "$major_version" -m "🔖 Update major version tag to $VERSION"
+          echo "major-tag=$major_version" >> "$GITHUB_OUTPUT"
+
+      - name: Push major tag
+        if: ${{ !inputs.dry-run }}
+        env:
+          MAJOR_TAG: ${{ steps.tag.outputs.major-tag }}
+        run: git push origin "$MAJOR_TAG" --force
