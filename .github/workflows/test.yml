@@ -177,6 +177,7 @@ jobs:
       commit-branch: ${{ needs.commit-branch.outputs.name }}
       allow-any-branch: true
       release-title: Node action {version}
+      commit-message: Build {version}
 
   release-commit:
     name: Verify release commit
@@ -184,7 +185,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Require build and version in the commit
+      - name: Require build, version and message in the commit
         env:
           GH_TOKEN: ${{ github.token }}
           BRANCH: ${{ needs.commit-branch.outputs.name }}
@@ -196,6 +197,7 @@ jobs:
           read_file dist/index.js > /dev/null
           [ "$(read_file package.json | jq -r .version)" = "$VERSION" ]
           [ "$(read_file package-lock.json | jq -r .version)" = "$VERSION" ]
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$BRANCH" --jq .commit.message)" = "Build $VERSION [skip ci]" ]
 
   delete-commit-branch:
     name: Delete commit branch
