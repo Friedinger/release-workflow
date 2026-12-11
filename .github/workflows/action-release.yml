@@ -35,15 +35,16 @@ jobs:
 
       - name: Resolve release title
         id: title
-        uses: $/actions/resolve-release-title
+        uses: $/actions/resolve-template
         with:
-          title: ${{ inputs.release-title }}
+          template: ${{ inputs.release-title }}
+          default: "🔖 v{version}"
           version: ${{ steps.release.outputs.version }}
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           tag_name: "v${{ steps.release.outputs.version }}"
-          name: ${{ steps.title.outputs.title }}
+          name: ${{ steps.title.outputs.value }}
           draft: true
           prerelease: ${{ steps.release.outputs.prerelease }}

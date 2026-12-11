@@ -52,33 +52,39 @@ jobs:
           [ "$OUTCOME" = "$EXPECTED_OUTCOME" ]
           [ "$OUTCOME" = "failure" ] || [ "$ACTUAL" = "$EXPECTED" ]
 
-  resolve-release-title:
-    name: Resolve release title (${{ strategy.job-index }})
+  resolve-template:
+    name: Resolve template (${{ strategy.job-index }})
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { title: "", expected: "🔖 v1.2.3" }
-          - { title: "my-project {version}", expected: "my-project 1.2.3" }
-          - { title: "{version} ({version})", expected: "1.2.3 (1.2.3)" }
-          - { title: "Fixed title", expected: "Fixed title" }
-          - { title: "first\nsecond", expected: "firstsecond" }
-          - { title: "my-project {version}\n", expected: "my-project 1.2.3" }
-          - { title: "\n", expected: "🔖 v1.2.3" }
+          - { template: "", expected: "🔖 v1.2.3" }
+          - { template: "my-project {version}", expected: "my-project 1.2.3" }
+          - { template: "{version} ({version})", expected: "1.2.3 (1.2.3)" }
+          - { template: "Fixed title", expected: "Fixed title" }
+          - { template: "first\nsecond", expected: "firstsecond" }
+          - { template: "my-project {version}\n", expected: "my-project 1.2.3" }
+          - { template: "\n", expected: "🔖 v1.2.3" }
+          - {
+              template: "",
+              default: "Fallback {version}",
+              expected: "Fallback 1.2.3",
+            }
 
     steps:
-      - name: Resolve release title
-        id: title
-        uses: $/actions/resolve-release-title
+      - name: Resolve template
+        id: template
+        uses: $/actions/resolve-template
         with:
-          title: ${{ matrix.title }}
+          template: ${{ matrix.template }}
+          default: ${{ matrix.default || '🔖 v{version}' }}
           version: 1.2.3
 
       - name: Compare result
         env:
-          ACTUAL: ${{ steps.title.outputs.title }}
+          ACTUAL: ${{ steps.template.outputs.value }}
           EXPECTED: ${{ matrix.expected }}
         run: '[ "$ACTUAL" = "$EXPECTED" ]'
 
