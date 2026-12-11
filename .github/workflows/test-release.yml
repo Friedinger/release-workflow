@@ -1,0 +1,125 @@
+name: Test release
+
+on:
+  workflow_call:
+
+jobs:
+  release:
+    name: Release
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    uses: $/.github/workflows/action-release.yml
+    permissions:
+      contents: write
+    with:
+      version: v999999.0.0-test.release.${{ github.event.pull_request.number || github.ref_name }}
+      allow-any-branch: true
+      generate-release-notes: true
+
+  commit-branch:
+    name: Create commit branch
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    outputs:
+      name: ${{ steps.branch.outputs.name }}
+
+    steps:
+      - name: Create throwaway branch
+        id: branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: test/release-commit-${{ github.run_id }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/git/refs" -f ref="refs/heads/$BRANCH" -f sha="$GITHUB_SHA"
+          echo "name=$BRANCH" >> "$GITHUB_OUTPUT"
+
+  release-node-action:
+    name: Release Node action
+    needs: commit-branch
+    uses: $/.github/workflows/action-release-node-action.yml
+    permissions:
+      contents: write
+    with:
+      version: v999999.0.0-test.node.${{ github.event.pull_request.number || github.ref_name }}
+      working-directory: test/node-action
+      commit-branch: ${{ needs.commit-branch.outputs.name }}
+      allow-any-branch: true
+      release-title: Node action {version}
+      commit-message: Build {version}
+
+  release-commit:
+    name: Verify release commit
+    needs: [commit-branch, release-node-action]
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Require build, version and message in the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ needs.commit-branch.outputs.name }}
+          VERSION: 999999.0.0-test.node.${{ github.event.pull_request.number || github.ref_name }}
+        run: |
+          read_file() {
+            gh api "repos/$GITHUB_REPOSITORY/contents/test/node-action/$1?ref=$BRANCH" -H "Accept: application/vnd.github.raw"
+          }
+          read_file dist/index.js > /dev/null
+          [ "$(read_file package.json | jq -r .version)" = "$VERSION" ]
+          [ "$(read_file package-lock.json | jq -r .version)" = "$VERSION" ]
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$BRANCH" --jq .commit.message)" = "Build $VERSION [skip ci]" ]
+
+  delete-commit-branch:
+    name: Delete commit branch
+    needs: [commit-branch, release-node-action, release-commit]
+    if: ${{ always() && needs.commit-branch.outputs.name }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Delete throwaway branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ needs.commit-branch.outputs.name }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/heads/$BRANCH"
+
+  draft-releases:
+    name: Verify draft releases
+    needs: [release, release-node-action]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Require draft prereleases with the expected titles and notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUFFIX: ${{ github.event.pull_request.number || github.ref_name }}
+        run: |
+          declare -A expected_titles=(
+            [release]="🔖 v999999.0.0-test.release.$SUFFIX"
+            [node]="Node action 999999.0.0-test.node.$SUFFIX"
+          )
+          declare -A expected_notes=([release]=true [node]=false)
+          for kind in release node; do
+            release="$(gh release view "v999999.0.0-test.$kind.$SUFFIX" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,name,body)"
+            jq --exit-status --arg title "${expected_titles[$kind]}" --argjson notes "${expected_notes[$kind]}" \
+              '.isDraft and .isPrerelease and .name == $title and ((.body != "") == $notes)' <<< "$release"
+          done
+
+  delete-draft-releases:
+    name: Delete draft releases
+    needs: draft-releases
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Delete the verified test releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUFFIX: ${{ github.event.pull_request.number || github.ref_name }}
+        run: |
+          for kind in release node; do
+            gh release delete "v999999.0.0-test.$kind.$SUFFIX" --repo "$GITHUB_REPOSITORY" --yes
+          done

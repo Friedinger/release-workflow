@@ -1,0 +1,38 @@
+name: Test major release tag
+
+on:
+  workflow_call:
+
+jobs:
+  major-release-tag:
+    name: Major release tag
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    uses: $/.github/workflows/action-major-release-tag.yml
+    permissions:
+      contents: write
+    with:
+      tag: v999999${{ github.run_number }}.0.0
+
+  major-release-tag-result:
+    name: Verify major release tag
+    needs: major-release-tag
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      MAJOR_TAG: v999999${{ github.run_number }}
+
+    steps:
+      - name: Require pushed major tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPDATED_TAG: ${{ needs.major-release-tag.outputs.major-tag }}
+        run: |
+          [ "$UPDATED_TAG" = "$MAJOR_TAG" ]
+          [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$MAJOR_TAG" --jq .sha)" = "$GITHUB_SHA" ]
+
+      - name: Delete test tag
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$MAJOR_TAG"
