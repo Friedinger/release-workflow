@@ -1,0 +1,41 @@
+name: Test resolve-template
+
+on:
+  workflow_call:
+
+jobs:
+  resolve-template:
+    name: Resolve template (${{ strategy.job-index }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { template: "", expected: "🔖 v1.2.3" }
+          - { template: "my-project {version}", expected: "my-project 1.2.3" }
+          - { template: "{version} ({version})", expected: "1.2.3 (1.2.3)" }
+          - { template: "Fixed title", expected: "Fixed title" }
+          - { template: "first\nsecond", expected: "firstsecond" }
+          - { template: "my-project {version}\n", expected: "my-project 1.2.3" }
+          - { template: "\n", expected: "🔖 v1.2.3" }
+          - {
+              template: "",
+              default: "Fallback {version}",
+              expected: "Fallback 1.2.3",
+            }
+
+    steps:
+      - name: Resolve template
+        id: template
+        uses: $/actions/resolve-template
+        with:
+          template: ${{ matrix.template }}
+          default: ${{ matrix.default || '🔖 v{version}' }}
+          version: 1.2.3
+
+      - name: Compare result
+        env:
+          ACTUAL: ${{ steps.template.outputs.value }}
+          EXPECTED: ${{ matrix.expected }}
+        run: '[ "$ACTUAL" = "$EXPECTED" ]'
