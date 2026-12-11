@@ -145,6 +145,7 @@ jobs:
     with:
       version: v999999.0.0-test.release.${{ github.event.pull_request.number || github.ref_name }}
       allow-any-branch: true
+      generate-release-notes: true
 
   commit-branch:
     name: Create commit branch
@@ -222,7 +223,7 @@ jobs:
       contents: write
 
     steps:
-      - name: Require draft prereleases with the expected titles
+      - name: Require draft prereleases with the expected titles and notes
         env:
           GH_TOKEN: ${{ github.token }}
           SUFFIX: ${{ github.event.pull_request.number || github.ref_name }}
@@ -231,9 +232,11 @@ jobs:
             [release]="🔖 v999999.0.0-test.release.$SUFFIX"
             [node]="Node action 999999.0.0-test.node.$SUFFIX"
           )
+          declare -A expected_notes=([release]=true [node]=false)
           for kind in release node; do
-            release="$(gh release view "v999999.0.0-test.$kind.$SUFFIX" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,name)"
-            jq --exit-status --arg title "${expected_titles[$kind]}" '.isDraft and .isPrerelease and .name == $title' <<< "$release"
+            release="$(gh release view "v999999.0.0-test.$kind.$SUFFIX" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,name,body)"
+            jq --exit-status --arg title "${expected_titles[$kind]}" --argjson notes "${expected_notes[$kind]}" \
+              '.isDraft and .isPrerelease and .name == $title and ((.body != "") == $notes)' <<< "$release"
           done
 
   major-release-tag:
