@@ -10,7 +10,7 @@ Reusable GitHub Actions workflows for releasing projects.
 | `action-release-node-action.yml` | Builds and commits a Node action, then creates draft release |
 | `action-major-release-tag.yml`   | Moves the major tag (e.g. `v1`) to a published release       |
 
-Versions are accepted with or without `v` prefix. Releases are only allowed from the default branch.
+Versions are accepted with or without `v` prefix. Releases are only allowed from the default branch. The summary of the workflow run links to the created release.
 
 ## Usage
 
