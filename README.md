@@ -36,11 +36,12 @@ jobs:
 
 ## Inputs
 
-Both release workflows accept these optional inputs in addition to `version`:
+The release workflows accept these optional inputs in addition to `version`. `{version}` is replaced with the version without `v` prefix.
 
-| Input           | Default         | Purpose                                                                           |
-| --------------- | --------------- | --------------------------------------------------------------------------------- |
-| `release-title` | `🔖 v{version}` | Title of the release, `{version}` is replaced with the version without `v` prefix |
+| Input            | Default                 | Purpose                                                                                                           |
+| ---------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `release-title`  | `🔖 v{version}`         | Title of the release                                                                                              |
+| `commit-message` | `🔖 Release v{version}` | Message of the release build commit, only in `action-release-node-action.yml`, `[skip ci]` is appended if missing |
 
 ```yaml
 with:
@@ -48,7 +49,7 @@ with:
   release-title: "my-project {version}"
 ```
 
-Line breaks in the title are removed, because releases don't support them.
+Line breaks in these inputs are removed, because a release title and a commit subject are a single line.
 
 ## License
 
