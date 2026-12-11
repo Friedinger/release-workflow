@@ -40,6 +40,11 @@ on:
         required: false
         type: boolean
         default: true
+      generate-release-notes:
+        description: "Generate the release notes from the merged pull requests."
+        required: false
+        type: boolean
+        default: false
     secrets:
       BOT_APP_PRIVATE_KEY:
         description: "Private key of the GitHub App used to commit the release build."
@@ -132,3 +137,4 @@ jobs:
       allow-any-branch: ${{ inputs.allow-any-branch }}
       release-title: ${{ inputs.release-title }}
       draft: ${{ inputs.draft }}
+      generate-release-notes: ${{ inputs.generate-release-notes }}

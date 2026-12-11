@@ -22,6 +22,11 @@ on:
         required: false
         type: boolean
         default: true
+      generate-release-notes:
+        description: "Generate the release notes from the merged pull requests."
+        required: false
+        type: boolean
+        default: false
 
 jobs:
   release:
@@ -53,6 +58,7 @@ jobs:
           tag_name: "v${{ steps.release.outputs.version }}"
           name: ${{ steps.title.outputs.value }}
           draft: ${{ inputs.draft }}
+          generate_release_notes: ${{ inputs.generate-release-notes }}
           prerelease: ${{ steps.release.outputs.prerelease }}
 
       - name: Link the release in the summary
