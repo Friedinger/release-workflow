@@ -1,0 +1,34 @@
+name: Resolve template
+description: Replaces the version placeholder in a template, removes line breaks and falls back to the default if the template is empty.
+
+inputs:
+  template:
+    description: "The template, '{version}' is replaced with the version."
+    required: false
+    default: ""
+  default:
+    description: "The template to use if the given template is empty."
+    required: true
+  version:
+    description: "The version without 'v' prefix."
+    required: true
+
+outputs:
+  value:
+    description: "The template with the version filled in."
+    value: ${{ steps.resolve.outputs.value }}
+
+runs:
+  using: composite
+  steps:
+    - name: Resolve template
+      id: resolve
+      shell: bash
+      env:
+        TEMPLATE: ${{ inputs.template }}
+        DEFAULT_TEMPLATE: ${{ inputs.default }}
+        VERSION: ${{ inputs.version }}
+      run: |
+        single_line_template="${TEMPLATE//[$'\n\r']/}"
+        template="${single_line_template:-$DEFAULT_TEMPLATE}"
+        echo "value=${template//\{version\}/$VERSION}" >> "$GITHUB_OUTPUT"
