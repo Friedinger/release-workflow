@@ -4,11 +4,11 @@ Reusable GitHub Actions workflows for releasing projects.
 
 ## Workflows
 
-| Workflow                         | Purpose                                                      |
-| -------------------------------- | ------------------------------------------------------------ |
-| `action-release.yml`             | Creates a draft release                                      |
-| `action-release-node-action.yml` | Builds and commits a Node action, then creates draft release |
-| `action-major-release-tag.yml`   | Moves the major tag (e.g. `v1`) to a published release       |
+| Workflow                         | Purpose                                                  |
+| -------------------------------- | -------------------------------------------------------- |
+| `action-release.yml`             | Creates a release, as draft by default                   |
+| `action-release-node-action.yml` | Builds and commits a Node action, then creates a release |
+| `action-major-release-tag.yml`   | Moves the major tag (e.g. `v1`) to a published release   |
 
 Versions are accepted with or without `v` prefix. Releases are only allowed from the default branch. The summary of the workflow run links to the created release.
 
@@ -38,10 +38,12 @@ jobs:
 
 The release workflows accept these optional inputs in addition to `version`. `{version}` is replaced with the version without `v` prefix.
 
-| Input            | Default                 | Purpose                                                                                                           |
-| ---------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `release-title`  | `🔖 v{version}`         | Title of the release                                                                                              |
-| `commit-message` | `🔖 Release v{version}` | Message of the release build commit, only in `action-release-node-action.yml`, `[skip ci]` is appended if missing |
+| Input                    | Default                 | Purpose                                                                                                           |
+| ------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `release-title`          | `🔖 v{version}`         | Title of the release                                                                                              |
+| `commit-message`         | `🔖 Release v{version}` | Message of the release build commit, only in `action-release-node-action.yml`, `[skip ci]` is appended if missing |
+| `draft`                  | `true`                  | Creates the release as draft, so it has to be published manually                                                  |
+| `generate-release-notes` | `false`                 | Generates the release notes from the merged pull requests                                                         |
 
 ```yaml
 with:
