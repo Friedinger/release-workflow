@@ -52,6 +52,36 @@ jobs:
           [ "$OUTCOME" = "$EXPECTED_OUTCOME" ]
           [ "$OUTCOME" = "failure" ] || [ "$ACTUAL" = "$EXPECTED" ]
 
+  resolve-release-title:
+    name: Resolve release title (${{ strategy.job-index }})
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { title: "", expected: "🔖 v1.2.3" }
+          - { title: "my-project {version}", expected: "my-project 1.2.3" }
+          - { title: "{version} ({version})", expected: "1.2.3 (1.2.3)" }
+          - { title: "Fixed title", expected: "Fixed title" }
+          - { title: "first\nsecond", expected: "firstsecond" }
+          - { title: "my-project {version}\n", expected: "my-project 1.2.3" }
+          - { title: "\n", expected: "🔖 v1.2.3" }
+
+    steps:
+      - name: Resolve release title
+        id: title
+        uses: $/actions/resolve-release-title
+        with:
+          title: ${{ matrix.title }}
+          version: 1.2.3
+
+      - name: Compare result
+        env:
+          ACTUAL: ${{ steps.title.outputs.title }}
+          EXPECTED: ${{ matrix.expected }}
+        run: '[ "$ACTUAL" = "$EXPECTED" ]'
+
   branch-protection:
     name: Allow only the default branch
     runs-on: ubuntu-latest
@@ -140,6 +170,7 @@ jobs:
       working-directory: test/node-action
       commit-branch: ${{ needs.commit-branch.outputs.name }}
       allow-any-branch: true
+      release-title: Node action {version}
 
   release-commit:
     name: Verify release commit
@@ -183,14 +214,18 @@ jobs:
       contents: write
 
     steps:
-      - name: Require draft prereleases
+      - name: Require draft prereleases with the expected titles
         env:
           GH_TOKEN: ${{ github.token }}
           SUFFIX: ${{ github.event.pull_request.number || github.ref_name }}
         run: |
+          declare -A expected_titles=(
+            [release]="🔖 v999999.0.0-test.release.$SUFFIX"
+            [node]="Node action 999999.0.0-test.node.$SUFFIX"
+          )
           for kind in release node; do
-            release="$(gh release view "v999999.0.0-test.$kind.$SUFFIX" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease)"
-            jq --exit-status '.isDraft and .isPrerelease' <<< "$release"
+            release="$(gh release view "v999999.0.0-test.$kind.$SUFFIX" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,name)"
+            jq --exit-status --arg title "${expected_titles[$kind]}" '.isDraft and .isPrerelease and .name == $title' <<< "$release"
           done
 
   major-release-tag:
