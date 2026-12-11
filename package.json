@@ -1,0 +1,26 @@
+{
+  "name": "release-workflow",
+  "description": "Reusable GitHub Actions workflows for releasing projects.",
+  "keywords": [
+    "release",
+    "action",
+    "workflow"
+  ],
+  "homepage": "https://github.com/Friedinger/release-workflow#readme",
+  "bugs": {
+    "url": "https://github.com/Friedinger/release-workflow/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Friedinger/release-workflow.git"
+  },
+  "license": "MIT",
+  "author": "Friedinger",
+  "scripts": {
+    "lint": "prettier . --check",
+    "fix": "prettier . --write"
+  },
+  "devDependencies": {
+    "prettier": "3.10.2"
+  }
+}
