@@ -239,6 +239,23 @@ jobs:
               '.isDraft and .isPrerelease and .name == $title and ((.body != "") == $notes)' <<< "$release"
           done
 
+  delete-draft-releases:
+    name: Delete draft releases
+    needs: draft-releases
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Delete the verified test releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SUFFIX: ${{ github.event.pull_request.number || github.ref_name }}
+        run: |
+          for kind in release node; do
+            gh release delete "v999999.0.0-test.$kind.$SUFFIX" --repo "$GITHUB_REPOSITORY" --yes
+          done
+
   major-release-tag:
     name: Major release tag
     if: ${{ !github.event.pull_request.head.repo.fork }}
