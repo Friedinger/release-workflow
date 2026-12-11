@@ -34,6 +34,22 @@ jobs:
       version: ${{ inputs.version }}
 ```
 
+## Inputs
+
+Both release workflows accept these optional inputs in addition to `version`:
+
+| Input           | Default         | Purpose                                                                           |
+| --------------- | --------------- | --------------------------------------------------------------------------------- |
+| `release-title` | `🔖 v{version}` | Title of the release, `{version}` is replaced with the version without `v` prefix |
+
+```yaml
+with:
+  version: ${{ inputs.version }}
+  release-title: "my-project {version}"
+```
+
+Line breaks in the title are removed, because releases don't support them.
+
 ## License
 
 This repository is licensed under the [MIT License](LICENSE).
