@@ -8,7 +8,7 @@ jobs:
     name: prepare-release
     uses: $/.github/workflows/test-prepare-release.yml
     permissions:
-      contents: write
+      contents: read
 
   resolve-template:
     name: resolve-template
