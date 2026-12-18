@@ -27,6 +27,7 @@ jobs:
     name: Verify major release tag
     needs: major-release-tag
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     env:
@@ -51,6 +52,7 @@ jobs:
     name: Verify prefixed major release tag
     needs: prefixed-major-release-tag
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     env:

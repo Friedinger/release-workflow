@@ -23,6 +23,7 @@ jobs:
   codelint:
     name: Code Lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code

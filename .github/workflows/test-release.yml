@@ -30,6 +30,7 @@ jobs:
     name: Create commit branch
     if: ${{ !github.event.pull_request.head.repo.fork }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     outputs:
@@ -63,6 +64,7 @@ jobs:
     name: Verify release commit
     needs: [commit-branch, release-node-action]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Require build, version and message in the commit
@@ -84,6 +86,7 @@ jobs:
     needs: [commit-branch, release-node-action, release-commit]
     if: ${{ always() && needs.commit-branch.outputs.name }}
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
 
@@ -98,6 +101,7 @@ jobs:
     name: Verify draft releases
     needs: [release, release-prefixed, release-node-action]
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
 
@@ -128,6 +132,7 @@ jobs:
     name: Delete draft releases
     needs: draft-releases
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
 

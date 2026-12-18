@@ -21,6 +21,7 @@ jobs:
   update-major:
     name: Update major release tag
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     if: ${{ !github.event.release.prerelease && !github.event.release.draft }}
     permissions:
       contents: write
