@@ -60,13 +60,21 @@ jobs:
 
       - name: Create GitHub Release
         id: github-release
-        uses: softprops/action-gh-release@76df9a0d4636bcedaa4271df5a97749b18adabf5 # v3.0.6
-        with:
-          tag_name: ${{ steps.release.outputs.tag }}
-          name: ${{ steps.title.outputs.value }}
-          draft: ${{ inputs.draft }}
-          generate_release_notes: ${{ inputs.generate-release-notes }}
-          prerelease: ${{ steps.release.outputs.prerelease }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.release.outputs.tag }}
+          TITLE: ${{ steps.title.outputs.value }}
+          DRAFT: ${{ inputs.draft }}
+          GENERATE_NOTES: ${{ inputs.generate-release-notes }}
+          PRERELEASE: ${{ steps.release.outputs.prerelease }}
+        run: |
+          url="$(gh release create "$TAG" \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "$TITLE" \
+            --draft="$DRAFT" \
+            --prerelease="$PRERELEASE" \
+            --generate-notes="$GENERATE_NOTES")"
+          echo "url=$url" >> "$GITHUB_OUTPUT"
 
       - name: Link the release in the summary
         env:
