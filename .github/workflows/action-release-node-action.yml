@@ -25,6 +25,11 @@ on:
         required: false
         type: boolean
         default: false
+      tag-prefix:
+        description: "The prefix of the release tag, may be empty."
+        required: false
+        type: string
+        default: "v"
       release-title:
         description: "The title of the release, '{version}' is replaced with the version without 'v' prefix."
         required: false
@@ -70,6 +75,7 @@ jobs:
         with:
           version: ${{ inputs.version }}
           allow-any-branch: ${{ inputs.allow-any-branch }}
+          tag-prefix: ${{ inputs.tag-prefix }}
 
       - name: Create GitHub App token
         if: env.HAS_BOT_APP == 'true'
@@ -135,6 +141,7 @@ jobs:
     with:
       version: ${{ inputs.version }}
       allow-any-branch: ${{ inputs.allow-any-branch }}
+      tag-prefix: ${{ inputs.tag-prefix }}
       release-title: ${{ inputs.release-title }}
       draft: ${{ inputs.draft }}
       generate-release-notes: ${{ inputs.generate-release-notes }}

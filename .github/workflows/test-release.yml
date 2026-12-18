@@ -15,6 +15,17 @@ jobs:
       allow-any-branch: true
       generate-release-notes: true
 
+  release-prefixed:
+    name: Release with a custom tag prefix
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    uses: $/.github/workflows/action-release.yml
+    permissions:
+      contents: write
+    with:
+      version: 999999.0.0-test.prefix.${{ github.event.pull_request.number || github.ref_name }}
+      tag-prefix: app-v
+      allow-any-branch: true
+
   commit-branch:
     name: Create commit branch
     if: ${{ !github.event.pull_request.head.repo.fork }}
@@ -85,7 +96,7 @@ jobs:
 
   draft-releases:
     name: Verify draft releases
-    needs: [release, release-node-action]
+    needs: [release, release-prefixed, release-node-action]
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -98,11 +109,17 @@ jobs:
         run: |
           declare -A expected_titles=(
             [release]="🔖 v999999.0.0-test.release.$SUFFIX"
+            [prefix]="🔖 v999999.0.0-test.prefix.$SUFFIX"
             [node]="Node action 999999.0.0-test.node.$SUFFIX"
           )
-          declare -A expected_notes=([release]=true [node]=false)
-          for kind in release node; do
-            release="$(gh release view "v999999.0.0-test.$kind.$SUFFIX" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,name,body)"
+          declare -A expected_tags=(
+            [release]="v999999.0.0-test.release.$SUFFIX"
+            [prefix]="app-v999999.0.0-test.prefix.$SUFFIX"
+            [node]="v999999.0.0-test.node.$SUFFIX"
+          )
+          declare -A expected_notes=([release]=true [prefix]=false [node]=false)
+          for kind in release prefix node; do
+            release="$(gh release view "${expected_tags[$kind]}" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,name,body)"
             jq --exit-status --arg title "${expected_titles[$kind]}" --argjson notes "${expected_notes[$kind]}" \
               '.isDraft and .isPrerelease and .name == $title and ((.body != "") == $notes)' <<< "$release"
           done
@@ -120,6 +137,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           SUFFIX: ${{ github.event.pull_request.number || github.ref_name }}
         run: |
-          for kind in release node; do
-            gh release delete "v999999.0.0-test.$kind.$SUFFIX" --repo "$GITHUB_REPOSITORY" --yes
+          for tag in "v999999.0.0-test.release.$SUFFIX" "app-v999999.0.0-test.prefix.$SUFFIX" "v999999.0.0-test.node.$SUFFIX"; do
+            gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes
           done

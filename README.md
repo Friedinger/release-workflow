@@ -40,6 +40,7 @@ The release workflows accept these optional inputs in addition to `version`. `{v
 
 | Input                    | Default                 | Purpose                                                                                                           |
 | ------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `tag-prefix`             | `v`                     | Prefix of the release tag, may be empty, e.g. `app-v` for `app-v1.2.3`                                            |
 | `release-title`          | `🔖 v{version}`         | Title of the release                                                                                              |
 | `commit-message`         | `🔖 Release v{version}` | Message of the release build commit, only in `action-release-node-action.yml`, `[skip ci]` is appended if missing |
 | `draft`                  | `true`                  | Creates the release as draft, so it has to be published manually                                                  |
@@ -51,6 +52,15 @@ with:
   release-title: "my-project {version}"
 ```
 
+A tag prefix lets several components of one repository be released separately. The release title and the commit message keep their defaults, so set them together with the prefix. `action-major-release-tag.yml` accepts `tag-prefix` too and moves the major tag with the same prefix (e.g. `app-v1`). Prefixes may contain letters, digits, `.`, `_`, `/` and `-`.
+
+```yaml
+with:
+  version: ${{ inputs.version }}
+  tag-prefix: "app-v"
+  release-title: "app {version}"
+```
+
 Line breaks in these inputs are removed, because a release title and a commit subject are a single line.
 
 ## Actions
@@ -60,12 +70,14 @@ Line breaks in these inputs are removed, because a release title and a commit su
 | Input              | Purpose                                                             |
 | ------------------ | ------------------------------------------------------------------- |
 | `version`          | The version to release, with or without `v` prefix                  |
+| `tag-prefix`       | The prefix of the release tag, `v` by default, may be empty         |
 | `allow-any-branch` | Allows other branches than the default branch, only meant for tests |
 
-| Output       | Purpose                                    |
-| ------------ | ------------------------------------------ |
-| `version`    | The version without `v` prefix             |
-| `prerelease` | Whether the version is a semver prerelease |
+| Output       | Purpose                                      |
+| ------------ | -------------------------------------------- |
+| `version`    | The version without `v` prefix               |
+| `prerelease` | Whether the version is a semver prerelease   |
+| `tag`        | The release tag, the version with the prefix |
 
 ```yaml
 steps:
