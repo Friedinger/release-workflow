@@ -12,8 +12,10 @@ on:
         required: true
 
 jobs:
-  actionlint:
-    uses: RubberDuckCrew/.github/.github/workflows/action-actionlint.yml@832355d8f523e42c6218321391c89c5801ffbccb # v3.1.1
+  lint-workflows:
+    uses: Friedinger/configs/.github/workflows/action-lint-workflows.yml@2f01077373f3b8a87e4bd2d432197e1b8bc8cc25 # v1.7.0
+    with:
+      profile: correctness
 
   codelint:
     name: Code Lint
@@ -43,7 +45,7 @@ jobs:
   release:
     name: Release
     if: github.event_name == 'workflow_dispatch'
-    needs: [actionlint, codelint, test]
+    needs: [lint-workflows, codelint, test]
     uses: $/.github/workflows/action-release.yml
     permissions:
       contents: write
