@@ -7,6 +7,11 @@ on:
         description: "Release tag to point the major tag to. Defaults to the tag of the release event."
         required: false
         type: string
+      tag-prefix:
+        description: "The prefix of the release tags, may be empty."
+        required: false
+        type: string
+        default: "v"
     outputs:
       major-tag:
         description: "The updated major tag."
@@ -30,8 +35,14 @@ jobs:
         id: tag
         env:
           VERSION: ${{ inputs.tag || github.event.release.tag_name }}
+          TAG_PREFIX: ${{ inputs.tag-prefix }}
         run: |
-          major_version="${VERSION%%.*}"
+          unprefixed="${VERSION#"$TAG_PREFIX"}"
+          if [ "$unprefixed" = "$VERSION" ] && [ -n "$TAG_PREFIX" ]; then
+            echo "::error::The tag $VERSION does not start with the prefix '$TAG_PREFIX'"
+            exit 1
+          fi
+          major_version="$TAG_PREFIX${unprefixed%%.*}"
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git tag -fa "$major_version" -m "🔖 Update major version tag to $VERSION"
