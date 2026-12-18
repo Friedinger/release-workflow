@@ -4,13 +4,12 @@ Reusable GitHub Actions workflows for releasing projects.
 
 ## Workflows
 
-| Workflow                         | Purpose                                                  |
-| -------------------------------- | -------------------------------------------------------- |
-| `action-release.yml`             | Creates a release, as draft by default                   |
-| `action-release-node-action.yml` | Builds and commits a Node action, then creates a release |
-| `action-major-release-tag.yml`   | Moves the major tag (e.g. `v1`) to a published release   |
+| Workflow                       | Purpose                                                |
+| ------------------------------ | ------------------------------------------------------ |
+| `action-release.yml`           | Creates a release, as draft by default                 |
+| `action-major-release-tag.yml` | Moves the major tag (e.g. `v1`) to a published release |
 
-Versions are accepted with or without `v` prefix. Releases are only allowed from the default branch. The summary of the workflow run links to the created release.
+Node actions that commit their built `dist/` are released with [node-action-workflow](https://github.com/Friedinger/node-action-workflow). Versions are accepted with or without `v` prefix. Releases are only allowed from the default branch. The summary of the workflow run links to the created release.
 
 ## Usage
 
@@ -36,15 +35,14 @@ jobs:
 
 ## Inputs
 
-The release workflows accept these optional inputs in addition to `version`. `{version}` is replaced with the version without `v` prefix.
+The release workflow accepts these optional inputs in addition to `version`. `{version}` is replaced with the version without `v` prefix.
 
-| Input                    | Default                 | Purpose                                                                                                           |
-| ------------------------ | ----------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `tag-prefix`             | `v`                     | Prefix of the release tag, may be empty, e.g. `app-v` for `app-v1.2.3`                                            |
-| `release-title`          | `🔖 v{version}`         | Title of the release                                                                                              |
-| `commit-message`         | `🔖 Release v{version}` | Message of the release build commit, only in `action-release-node-action.yml`, `[skip ci]` is appended if missing |
-| `draft`                  | `true`                  | Creates the release as draft, so it has to be published manually                                                  |
-| `generate-release-notes` | `false`                 | Generates the release notes from the merged pull requests                                                         |
+| Input                    | Default         | Purpose                                                                |
+| ------------------------ | --------------- | ---------------------------------------------------------------------- |
+| `tag-prefix`             | `v`             | Prefix of the release tag, may be empty, e.g. `app-v` for `app-v1.2.3` |
+| `release-title`          | `🔖 v{version}` | Title of the release                                                   |
+| `draft`                  | `true`          | Creates the release as draft, so it has to be published manually       |
+| `generate-release-notes` | `false`         | Generates the release notes from the merged pull requests              |
 
 ```yaml
 with:
@@ -52,7 +50,7 @@ with:
   release-title: "my-project {version}"
 ```
 
-A tag prefix lets several components of one repository be released separately. The release title and the commit message keep their defaults, so set them together with the prefix. `action-major-release-tag.yml` accepts `tag-prefix` too and moves the major tag with the same prefix (e.g. `app-v1`). Prefixes may contain letters, digits, `.`, `_`, `/` and `-`.
+A tag prefix lets several components of one repository be released separately. The release title keeps its default, so set it together with the prefix. `action-major-release-tag.yml` accepts `tag-prefix` too and moves the major tag with the same prefix (e.g. `app-v1`). Prefixes may contain letters, digits, `.`, `_`, `/` and `-`.
 
 ```yaml
 with:
@@ -61,11 +59,11 @@ with:
   release-title: "app {version}"
 ```
 
-Line breaks in these inputs are removed, because a release title and a commit subject are a single line.
+Line breaks in these inputs are removed, because a release title is a single line.
 
 ## Actions
 
-`actions/prepare-release` checks and normalizes a version inside your own job, for example before a build. The release workflows use it too. It fails if the version is not a valid semver, the tag already exists or the ref is not the default branch.
+`actions/prepare-release` checks and normalizes a version inside your own job, for example before a build. The release workflow uses it too. It fails if the version is not a valid semver, the tag already exists or the ref is not the default branch.
 
 | Input              | Purpose                                                             |
 | ------------------ | ------------------------------------------------------------------- |
