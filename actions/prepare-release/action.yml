@@ -9,6 +9,10 @@ inputs:
     description: "Whether to allow releases from other branches than the default branch, meant for tests."
     required: false
     default: "false"
+  tag-prefix:
+    description: "The prefix of the release tag, may be empty."
+    required: false
+    default: "v"
 
 outputs:
   version:
@@ -17,6 +21,9 @@ outputs:
   prerelease:
     description: "Whether the version is a semver prerelease."
     value: ${{ steps.normalize.outputs.prerelease }}
+  tag:
+    description: "The release tag, the version with the tag prefix."
+    value: ${{ steps.tag.outputs.tag }}
 
 runs:
   using: composite
@@ -56,11 +63,24 @@ runs:
         echo "version=$version" >> "$GITHUB_OUTPUT"
         echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
 
+    - name: Build tag
+      id: tag
+      shell: bash
+      env:
+        TAG_PREFIX: ${{ inputs.tag-prefix }}
+        VERSION: ${{ steps.normalize.outputs.version }}
+      run: |
+        if [[ ! "$TAG_PREFIX" =~ ^[A-Za-z0-9._/-]*$ ]]; then
+          echo "::error::The tag prefix contains unsupported characters: '$TAG_PREFIX'"
+          exit 1
+        fi
+        echo "tag=$TAG_PREFIX$VERSION" >> "$GITHUB_OUTPUT"
+
     - name: Require an unused tag
       shell: bash
       env:
         GH_TOKEN: ${{ github.token }}
-        TAG: v${{ steps.normalize.outputs.version }}
+        TAG: ${{ steps.tag.outputs.tag }}
       run: |
         matching_refs="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/$TAG" --jq '.[].ref')"
         if grep -qxF "refs/tags/$TAG" <<< "$matching_refs"; then
