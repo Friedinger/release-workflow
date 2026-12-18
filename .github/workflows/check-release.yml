@@ -11,6 +11,13 @@ on:
         description: "The version to release (e.g., 1.2.3 or v1.2.3)."
         required: true
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || (github.event_name == 'workflow_dispatch' && github.run_id) || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   lint-workflows:
     uses: Friedinger/configs/.github/workflows/action-lint-workflows.yml@2f01077373f3b8a87e4bd2d432197e1b8bc8cc25 # v1.7.0
@@ -20,6 +27,7 @@ jobs:
   codelint:
     name: Code Lint
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code

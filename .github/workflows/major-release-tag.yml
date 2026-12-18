@@ -4,6 +4,10 @@ on:
   release:
     types: [published]
 
+concurrency:
+  group: ${{ github.workflow }}
+  queue: max
+
 jobs:
   run:
     uses: $/.github/workflows/action-major-release-tag.yml
