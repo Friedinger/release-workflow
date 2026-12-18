@@ -90,6 +90,7 @@ jobs:
               expected: "apps/web/1.2.3",
             }
           - { name: invalid, tag-prefix: "app v" }
+          - { name: double dot, tag-prefix: "app..v" }
 
     steps:
       - name: Prepare release

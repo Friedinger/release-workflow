@@ -74,7 +74,12 @@ runs:
           echo "::error::The tag prefix contains unsupported characters: '$TAG_PREFIX'"
           exit 1
         fi
-        echo "tag=$TAG_PREFIX$VERSION" >> "$GITHUB_OUTPUT"
+        tag="$TAG_PREFIX$VERSION"
+        if ! git check-ref-format "refs/tags/$tag"; then
+          echo "::error::The tag is not a valid Git tag name: '$tag'"
+          exit 1
+        fi
+        echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
     - name: Require an unused tag
       shell: bash
