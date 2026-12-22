@@ -47,7 +47,7 @@ jobs:
             }
           - {
               name: older major,
-              tag: "v0.1.0",
+              tag: "v0.999999.0",
               tag-prefix: "v",
               major-tag: "v0",
               superseded: "false",
@@ -61,13 +61,14 @@ jobs:
             }
           - {
               name: other prefix,
-              tag: "app-v1.1.0",
-              tag-prefix: "app-v",
-              major-tag: "app-v1",
+              tag: "test.prefix-v1.1.0",
+              tag-prefix: "test.prefix-v",
+              major-tag: "test.prefix-v1",
               superseded: "false",
             }
           - { name: missing prefix, tag: "v1.1.0", tag-prefix: "app-v" }
           - { name: invalid version, tag: "vnext", tag-prefix: "v" }
+          - { name: invalid prerelease, tag: "v1.1.0-rc_1", tag-prefix: "v" }
 
     steps:
       - name: Require the newer release
