@@ -50,7 +50,7 @@ with:
   release-title: "my-project {version}"
 ```
 
-A tag prefix lets several components of one repository be released separately. The release title keeps its default, so set it together with the prefix. `action-major-release-tag.yml` accepts `tag-prefix` too and moves the major tag with the same prefix (e.g. `app-v1`). Prefixes may contain letters, digits, `.`, `_`, `/` and `-`.
+A tag prefix lets several components of one repository be released separately. The release title keeps its default, so set it together with the prefix. `action-major-release-tag.yml` accepts `tag-prefix` too and moves the major tag with the same prefix (e.g. `app-v1`). It keeps the major tag if a newer release of the same major version is already published. Prefixes may contain letters, digits, `.`, `_`, `/` and `-`.
 
 ```yaml
 with:

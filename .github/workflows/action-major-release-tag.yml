@@ -14,7 +14,7 @@ on:
         default: "v"
     outputs:
       major-tag:
-        description: "The updated major tag."
+        description: "The major tag of the release, also if it was kept at a newer release."
         value: ${{ jobs.update-major.outputs.major-tag }}
 
 jobs:
@@ -26,30 +26,35 @@ jobs:
     permissions:
       contents: write
     outputs:
-      major-tag: ${{ steps.tag.outputs.major-tag }}
+      major-tag: ${{ steps.resolve.outputs.major-tag }}
 
     steps:
+      - name: Resolve major tag
+        id: resolve
+        uses: $/actions/resolve-major-tag
+        with:
+          tag: ${{ inputs.tag || github.event.release.tag_name }}
+          tag-prefix: ${{ inputs.tag-prefix }}
+
+      - name: Keep major tag at newer release
+        if: steps.resolve.outputs.newer-tag != ''
+        env:
+          VERSION: ${{ inputs.tag || github.event.release.tag_name }}
+          MAJOR_TAG: ${{ steps.resolve.outputs.major-tag }}
+          NEWER_TAG: ${{ steps.resolve.outputs.newer-tag }}
+        run: echo "::notice::Skipped moving $MAJOR_TAG to $VERSION, because the newer release $NEWER_TAG exists"
+
       - name: Checkout repository
+        if: steps.resolve.outputs.newer-tag == ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Move major tag to new release
-        id: tag
+        if: steps.resolve.outputs.newer-tag == ''
         env:
           VERSION: ${{ inputs.tag || github.event.release.tag_name }}
-          TAG_PREFIX: ${{ inputs.tag-prefix }}
+          MAJOR_TAG: ${{ steps.resolve.outputs.major-tag }}
         run: |
-          unprefixed="${VERSION#"$TAG_PREFIX"}"
-          if [ "$unprefixed" = "$VERSION" ] && [ -n "$TAG_PREFIX" ]; then
-            echo "::error::The tag $VERSION does not start with the prefix '$TAG_PREFIX'"
-            exit 1
-          fi
-          major_version="$TAG_PREFIX${unprefixed%%.*}"
           git config --global user.name "github-actions[bot]"
           git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag -fa "$major_version" -m "🔖 Update major version tag to $VERSION"
-          echo "major-tag=$major_version" >> "$GITHUB_OUTPUT"
-
-      - name: Push major tag
-        env:
-          MAJOR_TAG: ${{ steps.tag.outputs.major-tag }}
-        run: git push origin "$MAJOR_TAG" --force
+          git tag -fa "$MAJOR_TAG" -m "🔖 Update major version tag to $VERSION"
+          git push origin "$MAJOR_TAG" --force
