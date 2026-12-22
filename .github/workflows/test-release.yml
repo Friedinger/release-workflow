@@ -4,6 +4,39 @@ on:
   workflow_call:
 
 jobs:
+  release-assets:
+    name: Upload release assets
+    if: ${{ !github.event.pull_request.head.repo.fork }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+
+    steps:
+      - name: Create the assets
+        run: |
+          mkdir archive
+          echo "single" > release-asset-single.txt
+          echo "archived" > archive/archived.txt
+          echo "unrelated" > unrelated.txt
+
+      - name: Upload an asset without archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: release-asset-single.txt
+          archive: false
+
+      - name: Upload an asset as archive
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-asset-archive
+          path: archive
+
+      - name: Upload an artifact that is no asset
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          path: unrelated.txt
+          archive: false
+
   release:
     name: Release
     if: ${{ !github.event.pull_request.head.repo.fork }}
@@ -16,7 +49,8 @@ jobs:
       generate-release-notes: true
 
   release-prefixed:
-    name: Release with a custom tag prefix
+    name: Release with a custom tag prefix and assets
+    needs: release-assets
     if: ${{ !github.event.pull_request.head.repo.fork }}
     uses: $/.github/workflows/action-release.yml
     permissions:
@@ -24,6 +58,7 @@ jobs:
     with:
       version: 999999.0.0-test.prefix.${{ github.event.pull_request.number || github.ref_name }}
       tag-prefix: app-v
+      artifact-pattern: release-asset-*
       allow-any-branch: true
 
   draft-releases:
@@ -35,7 +70,7 @@ jobs:
       contents: write
 
     steps:
-      - name: Require draft prereleases with the expected titles and notes
+      - name: Require draft prereleases with the expected titles, notes and assets
         env:
           GH_TOKEN: ${{ github.token }}
           SUFFIX: ${{ github.event.pull_request.number || github.ref_name }}
@@ -49,10 +84,14 @@ jobs:
             [prefix]="app-v999999.0.0-test.prefix.$SUFFIX"
           )
           declare -A expected_notes=([release]=true [prefix]=false)
+          declare -A expected_assets=(
+            [release]='[]'
+            [prefix]='["release-asset-archive.zip", "release-asset-single.txt"]'
+          )
           for kind in release prefix; do
-            release="$(gh release view "${expected_tags[$kind]}" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,name,body)"
-            jq --exit-status --arg title "${expected_titles[$kind]}" --argjson notes "${expected_notes[$kind]}" \
-              '.isDraft and .isPrerelease and .name == $title and ((.body != "") == $notes)' <<< "$release"
+            release="$(gh release view "${expected_tags[$kind]}" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease,name,body,assets)"
+            jq --exit-status --arg title "${expected_titles[$kind]}" --argjson notes "${expected_notes[$kind]}" --argjson assets "${expected_assets[$kind]}" \
+              '.isDraft and .isPrerelease and .name == $title and ((.body != "") == $notes) and ([.assets[].name] | sort) == $assets' <<< "$release"
           done
 
   delete-draft-releases:

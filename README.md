@@ -43,6 +43,7 @@ The release workflow accepts these optional inputs in addition to `version`. `{v
 | `release-title`          | `🔖 v{version}` | Title of the release                                                   |
 | `draft`                  | `true`          | Creates the release as draft, so it has to be published manually       |
 | `generate-release-notes` | `false`         | Generates the release notes from the merged pull requests              |
+| `artifact-pattern`       |                 | Attaches the matching artifacts of the workflow run to the release     |
 
 ```yaml
 with:
@@ -59,7 +60,31 @@ with:
   release-title: "app {version}"
 ```
 
-Line breaks in these inputs are removed, because a release title is a single line.
+To attach files to the release, upload them as artifacts in an earlier job and pass a glob pattern that matches their names. An artifact uploaded with `archive: false` is attached as the file itself, any other artifact as a zip file. The release fails if no artifact matches.
+
+```yaml
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: ./build.sh
+      - uses: actions/upload-artifact@v7
+        with:
+          path: my-app.apk
+          archive: false
+
+  release:
+    needs: build
+    uses: Friedinger/release-workflow/.github/workflows/action-release.yml@main
+    permissions:
+      contents: write
+    with:
+      version: ${{ inputs.version }}
+      artifact-pattern: my-app*
+```
+
+Line breaks in the release title are removed, because a release title is a single line.
 
 ## Actions
 
