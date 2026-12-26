@@ -74,5 +74,5 @@ jobs:
         run: '[ "$OUTCOME" = "failure" ]'
 
       - name: Delete the fixture tag
-        if: ${{ always() && steps.fixture-tag.outcome == 'success' }}
+        if: ${{ always() && steps.fixture-tag.outcome != 'skipped' }}
         run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$TAG_PREFIX$EXISTING_VERSION"
