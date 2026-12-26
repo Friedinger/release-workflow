@@ -18,9 +18,11 @@
   "author": "Friedinger",
   "scripts": {
     "lint": "prettier . --check",
-    "fix": "prettier . --write"
+    "fix": "prettier . --write",
+    "test": "vitest run"
   },
   "devDependencies": {
-    "prettier": "3.10.3"
+    "prettier": "3.10.3",
+    "vitest": "5.1.2"
   }
 }
