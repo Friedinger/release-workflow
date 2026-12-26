@@ -68,12 +68,12 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SUFFIX: ${{ github.event.pull_request.number || github.ref_name }}
 
     steps:
       - name: Require draft prereleases with the expected titles, notes and assets
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SUFFIX: ${{ github.event.pull_request.number || github.ref_name }}
         run: |
           declare -A expected_titles=(
             [release]="🔖 v999999.0.0-test.release.$SUFFIX"
@@ -94,19 +94,7 @@ jobs:
               '.isDraft and .isPrerelease and .name == $title and ((.body != "") == $notes) and ([.assets[].name] | sort) == $assets' <<< "$release"
           done
 
-  delete-draft-releases:
-    name: Delete draft releases
-    needs: draft-releases
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-
-    steps:
       - name: Delete the verified test releases
-        env:
-          GH_TOKEN: ${{ github.token }}
-          SUFFIX: ${{ github.event.pull_request.number || github.ref_name }}
         run: |
           for tag in "v999999.0.0-test.release.$SUFFIX" "app-v999999.0.0-test.prefix.$SUFFIX"; do
             gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes
