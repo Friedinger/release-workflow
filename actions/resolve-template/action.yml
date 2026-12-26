@@ -28,7 +28,4 @@ runs:
         TEMPLATE: ${{ inputs.template }}
         DEFAULT_TEMPLATE: ${{ inputs.default }}
         VERSION: ${{ inputs.version }}
-      run: |
-        single_line_template="${TEMPLATE//[$'\n\r']/}"
-        template="${single_line_template:-$DEFAULT_TEMPLATE}"
-        echo "value=${template//\{version\}/$VERSION}" >> "$GITHUB_OUTPUT"
+      run: '"$GITHUB_ACTION_PATH/resolve-template.sh"'

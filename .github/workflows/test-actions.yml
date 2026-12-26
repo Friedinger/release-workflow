@@ -1,0 +1,62 @@
+name: Test actions
+
+on:
+  workflow_call:
+
+jobs:
+  cases:
+    name: Run the test cases
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: mise.toml
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run the tests
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: npm test
+
+      - name: Prepare a release without tag prefix
+        id: release
+        uses: $/actions/prepare-release
+        with:
+          version: v999999.0.0-test.1
+          allow-any-branch: "true"
+          tag-prefix: ""
+
+      - name: Resolve the default template
+        id: template
+        uses: $/actions/resolve-template
+        with:
+          template: ""
+          default: "Fallback {version}"
+          version: 1.2.3
+
+      - name: Resolve the major tag of a superseded release
+        id: major
+        uses: $/actions/resolve-major-tag
+        with:
+          tag: v1.1.0
+
+      - name: Compare the outputs of the actions
+        env:
+          RELEASE: ${{ steps.release.outputs.version }} ${{ steps.release.outputs.prerelease }} ${{ steps.release.outputs.tag }}
+          TEMPLATE: ${{ steps.template.outputs.value }}
+          MAJOR_TAG: ${{ steps.major.outputs.major-tag }} ${{ steps.major.outputs.newer-tag != '' }}
+        run: |
+          [ "$RELEASE" = "999999.0.0-test.1 true 999999.0.0-test.1" ]
+          [ "$TEMPLATE" = "Fallback 1.2.3" ]
+          [ "$MAJOR_TAG" = "v1 true" ]

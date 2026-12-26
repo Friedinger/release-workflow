@@ -4,15 +4,15 @@ on:
   workflow_call:
 
 jobs:
+  actions:
+    name: actions
+    uses: $/.github/workflows/test-actions.yml
+
   prepare-release:
     name: prepare-release
     uses: $/.github/workflows/test-prepare-release.yml
     permissions:
       contents: write
-
-  resolve-template:
-    name: resolve-template
-    uses: $/.github/workflows/test-resolve-template.yml
 
   major-release-tag:
     name: major-release-tag

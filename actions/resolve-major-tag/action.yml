@@ -27,26 +27,7 @@ runs:
       env:
         TAG: ${{ inputs.tag }}
         TAG_PREFIX: ${{ inputs.tag-prefix }}
-      run: |
-        unprefixed="${TAG#"$TAG_PREFIX"}"
-        if [ "$unprefixed" = "$TAG" ] && [ -n "$TAG_PREFIX" ]; then
-          echo "::error::The tag $TAG does not start with the prefix '$TAG_PREFIX'"
-          exit 1
-        fi
-        LC_ALL=C
-        number='(0|[1-9][0-9]*)'
-        prerelease_identifier="($number|[0-9]*[A-Za-z-][0-9A-Za-z-]*)"
-        build_identifier='[0-9A-Za-z-]+'
-        version_core="$number(\.$number(\.$number)?)?"
-        prerelease_suffix="-$prerelease_identifier(\.$prerelease_identifier)*"
-        build_suffix="\+$build_identifier(\.$build_identifier)*"
-        version_pattern="^$version_core($prerelease_suffix)?($build_suffix)?$"
-        if [[ ! "$unprefixed" =~ $version_pattern ]]; then
-          echo "::error::The tag $TAG does not contain a valid version"
-          exit 1
-        fi
-        echo "version-pattern=$version_pattern" >> "$GITHUB_OUTPUT"
-        echo "major-tag=$TAG_PREFIX${unprefixed%%[.+-]*}" >> "$GITHUB_OUTPUT"
+      run: '"$GITHUB_ACTION_PATH/resolve-major-tag.sh"'
 
     - name: Find newer release
       id: newer
@@ -56,23 +37,4 @@ runs:
         TAG: ${{ inputs.tag }}
         TAG_PREFIX: ${{ inputs.tag-prefix }}
         VERSION_PATTERN: ${{ steps.major.outputs.version-pattern }}
-      run: |
-        stable_release_tags="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" \
-          --jq '.[] | select((.draft or .prerelease) | not) | .tag_name')"
-        newer_tag="$(jq --raw-input --raw-output --null-input '
-          def numeric_or_text: if test("^[0-9]+$") then tonumber else . end;
-          def prerelease_precedence:
-            if . == null then [1] else [0] + (split(".") | map(numeric_or_text)) end;
-          def semver_precedence:
-            select(startswith(env.TAG_PREFIX))
-            | .[(env.TAG_PREFIX | length):]
-            | select(test(env.VERSION_PATTERN))
-            | capture("^(?<major>[0-9]+)(\\.(?<minor>[0-9]+))?(\\.(?<patch>[0-9]+))?(-(?<prerelease>[^+]+))?(\\+.*)?$")
-            | ([.major, .minor // "0", .patch // "0"] | map(tonumber)) + [.prerelease | prerelease_precedence];
-
-          (env.TAG | semver_precedence) as $current
-          | [inputs | {tag: ., precedence: semver_precedence}]
-          | map(select(.precedence[0] == $current[0] and .precedence > $current))
-          | max_by(.precedence).tag // ""
-        ' <<< "$stable_release_tags")"
-        echo "newer-tag=$newer_tag" >> "$GITHUB_OUTPUT"
+      run: '"$GITHUB_ACTION_PATH/find-newer-release.sh"'
