@@ -23,52 +23,35 @@ jobs:
       tag: test.prefix-${{ github.run_number }}-3.1.4
       tag-prefix: test.prefix-${{ github.run_number }}-
 
-  major-release-tag-result:
-    name: Verify major release tag
-    needs: major-release-tag
+  major-release-tag-results:
+    name: Verify major release tags
+    needs: [major-release-tag, prefixed-major-release-tag]
+    if: ${{ !cancelled() && !github.event.pull_request.head.repo.fork }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: write
     env:
+      GH_TOKEN: ${{ github.token }}
       MAJOR_TAG: v999999${{ github.run_number }}
+      PREFIXED_MAJOR_TAG: test.prefix-${{ github.run_number }}-3
 
     steps:
-      - name: Require pushed major tag
+      - name: Require pushed major tags
         env:
-          GH_TOKEN: ${{ github.token }}
           UPDATED_TAG: ${{ needs.major-release-tag.outputs.major-tag }}
+          UPDATED_PREFIXED_TAG: ${{ needs.prefixed-major-release-tag.outputs.major-tag }}
         run: |
           [ "$UPDATED_TAG" = "$MAJOR_TAG" ]
-          [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$MAJOR_TAG" --jq .sha)" = "$GITHUB_SHA" ]
+          [ "$UPDATED_PREFIXED_TAG" = "$PREFIXED_MAJOR_TAG" ]
+          for tag in "$MAJOR_TAG" "$PREFIXED_MAJOR_TAG"; do
+            [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)" = "$GITHUB_SHA" ]
+          done
 
-      - name: Delete test tag
+      - name: Delete the major tag
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$MAJOR_TAG"
 
-  prefixed-major-release-tag-result:
-    name: Verify prefixed major release tag
-    needs: prefixed-major-release-tag
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: write
-    env:
-      MAJOR_TAG: test.prefix-${{ github.run_number }}-3
-
-    steps:
-      - name: Require pushed major tag
-        env:
-          GH_TOKEN: ${{ github.token }}
-          UPDATED_TAG: ${{ needs.prefixed-major-release-tag.outputs.major-tag }}
-        run: |
-          [ "$UPDATED_TAG" = "$MAJOR_TAG" ]
-          [ "$(gh api "repos/$GITHUB_REPOSITORY/commits/$MAJOR_TAG" --jq .sha)" = "$GITHUB_SHA" ]
-
-      - name: Delete test tag
+      - name: Delete the prefixed major tag
         if: always()
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$MAJOR_TAG"
+        run: gh api -X DELETE "repos/$GITHUB_REPOSITORY/git/refs/tags/$PREFIXED_MAJOR_TAG"
