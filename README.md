@@ -26,7 +26,7 @@ on:
 
 jobs:
   release:
-    uses: Friedinger/release-workflow/.github/workflows/action-release.yml@main
+    uses: Friedinger/release-workflow/.github/workflows/action-release.yml@f409ee2b45968f91d5d9e83357338ca3b22278a7 # v2.1.0
     permissions:
       contents: write
     with:
@@ -67,16 +67,16 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: ./build.sh
-      - uses: actions/upload-artifact@v7
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           path: my-app.apk
           archive: false
 
   release:
     needs: build
-    uses: Friedinger/release-workflow/.github/workflows/action-release.yml@main
+    uses: Friedinger/release-workflow/.github/workflows/action-release.yml@f409ee2b45968f91d5d9e83357338ca3b22278a7 # v2.1.0
     permissions:
       contents: write
     with:
@@ -106,7 +106,7 @@ Line breaks in the release title are removed, because a release title is a singl
 steps:
   - name: Prepare release
     id: release
-    uses: Friedinger/release-workflow/actions/prepare-release@main
+    uses: Friedinger/release-workflow/actions/prepare-release@f409ee2b45968f91d5d9e83357338ca3b22278a7 # v2.1.0
     with:
       version: ${{ inputs.version }}
 
